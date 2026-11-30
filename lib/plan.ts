@@ -85,6 +85,47 @@ const punctuality: Route = {label:"Punctuality",match:/punctual|late (?:to|for)|
   ["Form tutor",3,"Agree one arrival routine with the student and a consistent check with the relevant lesson teacher."],
   ["Form tutor",7,"Compare on-time arrivals across five relevant lessons with the baseline. Record whether the routine was followed."]]};
 const extended:(Route & {outcome:string})[] = [
+  {
+    label:"Organising notes and materials",
+    match:/disorgani[sz]|organi[sz].*(?:notes|folder|materials|equipment)|(?:lost|losing|lose|missing|forgot|forget).*\b(?:notes|folder|equipment|books|materials)|messy.*(?:notes|folder)/i,
+    steps:[
+      ["Form tutor", 1, "Ask the student to find the notes and resources for one current task. Identify what is missing or difficult to retrieve."],
+      ["Form tutor", 3, "Agree a simple folder or digital filing system, file the current topic together and create a short preparation checklist."],
+      ["Subject teacher", 10, "Across three lessons, check whether the student brings or accesses the required materials and can retrieve the relevant notes. Compare with the baseline."]
+    ],
+    outcome:"Access the required materials and retrieve the relevant notes independently in three consecutive lessons."
+  },
+  {
+    label:"Managing competing deadlines",
+    match:/competing deadlines|multiple deadlines|too many deadlines|deadlines.*(?:clash|same|once)|workload|overload|balance.*(?:homework|subjects|work)|prioriti[sz]/i,
+    steps:[
+      ["Form tutor", 1, "Map the actual deadlines across subjects with the student. Check task size, current progress and available study time before agreeing priorities."],
+      ["Form tutor", 3, "Break the priority tasks into small outputs and allocate realistic study slots. Coordinate any proposed deadline adjustment with the relevant subject teacher."],
+      ["Form tutor", 10, "Compare completed outputs and submission dates with the agreed schedule. Ask whether the workload was manageable and revise the next week's plan."]
+    ],
+    outcome:"Complete the agreed priority outputs in their study slots and meet the coordinated submission dates."
+  },
+  {
+    label:"Independent-study routine",
+    match:/independent study|study routine|study timetable|self.directed|study.*(?:unstructured|routine)|(?:doesn.t|not|never).*study.*(?:home|outside)|work independently/i,
+    steps:[
+      ["Form tutor", 1, "Review one week's independent study with the student. Identify available study slots and one subject task that needs a clear routine."],
+      ["Subject teacher", 3, "Agree a specific task, the resources needed and what a completed output looks like. Ask the student to schedule two realistic study slots."],
+      ["Form tutor", 10, "Review the outputs from the two scheduled sessions with the student. Check whether work was completed independently and adapt the routine around the barriers reported."]
+    ],
+    outcome:"Complete the agreed learning outputs in two scheduled independent-study sessions and explain what was learned."
+  },
+  {
+    label:"Homework completion and quality",
+    match:/homework|home work|home.learning|unfinished.*(?:assignment|task)|(?:incomplete|rushed|minimal|poor).*assignment/i,
+    steps:[
+      ["Subject teacher", 1, "Review one homework task with the student. Check the instructions, understanding, access to resources and the specific part that is incomplete or below the expected standard."],
+      ["Subject teacher", 3, "Agree a manageable task with a clear success criterion and an interim checkpoint. Ask the student to explain their first step and schedule time to complete it."],
+      ["Subject teacher", 10, "Compare the next two homework submissions with the agreed deadline and success criterion. Ask what helped and record whether further teaching or a study-routine adjustment is needed."]
+    ],
+    outcome:"Submit the next two homework tasks by the agreed dates and meet the stated success criterion."
+  },
+
 {label:"Understanding exam questions",match:/command words?|misread.*question|misunderst.*question|answer.*wrong question|what.*question.*asking/i,steps:[["Subject teacher", 1, "Review two answers with the student and identify which command word or instruction was misunderstood."], ["Subject teacher", 3, "Model how to identify the command word, topic and scope. Ask the student to annotate three fresh questions before planning an answer."], ["Subject teacher", 10, "Check three fresh questions independently. Compare interpretation and relevance of the answers with the original examples."]],outcome:"Interpret the command word and scope correctly in three fresh questions and produce relevant answer plans."},
 {label:"Calculation accuracy",match:/calculation|arithmetic|units? error|rounding|calculator|careless.*(?:math|number)|numerical error/i,steps:[["Subject teacher", 1, "Review the calculations with the student and identify whether errors arise in setup, arithmetic, units or rounding."], ["Subject teacher", 3, "Model a check for the specific error, then practise on a short set of comparable calculations."], ["Subject teacher", 10, "Use a fresh set of comparable calculations. Record accuracy and whether the student used the agreed check independently."]],outcome:"Reduce the identified calculation error on a comparable task while retaining the correct method."},
 {label:"Using evidence and quotations",match:/quotations?|quoting|support.*(?:evidence|examples)|integrat.*evidence|lack.*evidence|use.*(?:evidence|examples)/i,steps:[["Subject teacher", 1, "Review one paragraph and identify where a claim needs a relevant example, data point or quotation."], ["Subject teacher", 3, "Model selecting and explaining one piece of evidence, then ask the student to revise a paragraph and write a fresh one."], ["Subject teacher", 10, "Compare the fresh paragraph with the original for relevance of evidence and explanation of how it supports the claim."]],outcome:"Select relevant evidence and explain its contribution to a claim independently in a fresh paragraph."},
@@ -125,6 +166,8 @@ function recognise(text:string){
   if(pacing.match.test(relevant))return pacing;
   if(punctuality.match.test(relevant))return punctuality;
   // Deadlines identify a delivery problem even when the work happens to be an essay.
+  const organisation=extended.slice(0,3).find(r=>r.match.test(relevant));
+  if(organisation)return organisation;
   const deadline=routes.find(r=>r.label==="Homework and deadlines")!;
   if(/missed.*deadline|overdue|not (?:handed|submitted)|late (?:homework|assignments?|essays?)|missing work/i.test(relevant))return deadline;
   return [...extended,...specific,...routes].find(r=>r.match.test(relevant));
