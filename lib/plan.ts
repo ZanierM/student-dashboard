@@ -1,3 +1,4 @@
+import {barriers,schoolDay,studentTask} from "./workflow.ts";
 import {z} from "zod";
 export const roles=["Form tutor","Subject teacher","Curriculum leader","Learning leader","Parents / carers","SLT","Me"] as const;
 export const kinds=["Academic progress","Attendance","Engagement","Behaviour","Independent study","Other","Subject","Pastoral"] as const;
@@ -6,10 +7,13 @@ const date=z.string().date();
 export const schema=z.object({
  id:z.string().uuid(),version:z.number().int().nonnegative(),code:z.string().regex(/^[A-Z0-9][A-Z0-9-]{1,19}$/),
  kind:z.enum(kinds),issue:z.string().trim().min(1).max(1500),status:z.enum(states),review:date,
+ guidance:z.object({setting:z.string().max(80).optional(),barrier:z.string().max(80).optional(),frequency:z.string().max(80).optional()}).optional(),
+ startDate:date.optional(),targetDate:date.optional(),excludedDates:z.array(date).max(400).optional(),
+ hypothesis:z.string().max(800).optional(),studentAction:z.string().max(600).optional(),
  focus:z.string().max(100).optional(),
  outcome:z.string().max(600).optional(),studentVoice:z.string().max(1000).optional(),staffView:z.string().max(1000).optional(),lead:z.enum(roles).optional(),identified:z.string().date().optional(),
  actions:z.array(z.object({role:z.enum(roles),task:z.string().trim().min(1).max(500),due:date,done:z.boolean()})).min(1).max(40),
- history:z.array(z.object({date, note:z.string().trim().min(1).max(1500), status:z.enum(states)})).max(1000)
+ history:z.array(z.object({date, note:z.string().trim().min(1).max(1500), status:z.enum(states),decision:z.enum(["Continue","Adapt","Monitor","Close"]).optional(),delivery:z.string().max(100).optional(),impact:z.string().max(1500).optional()})).max(1000)
 });
 export type Concern=z.infer<typeof schema>;
 export function day(offset=0){const d=new Date();d.setDate(d.getDate()+offset);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")}
@@ -172,11 +176,13 @@ function recognise(text:string){
   if(/missed.*deadline|overdue|not (?:handed|submitted)|late (?:homework|assignments?|essays?)|missing work/i.test(relevant))return deadline;
   return [...extended,...specific,...routes].find(r=>r.match.test(relevant));
 }
-export function generatePlan(kind:Concern["kind"],issue:string,context:{focus?:string;studentVoice?:string;staffView?:string}={}){
+export function generatePlan(kind:Concern["kind"],issue:string,context:Partial<Concern>={}){
   const explicit=allRoutes.find(r=>r.label===context.focus);
   const evidenceRoute=recognise(issue);
   const contextualRoute=recognise([context.studentVoice,context.staffView].filter(Boolean).join(". "));
-  const selected=explicit??evidenceRoute??contextualRoute;
+  const barrierFocus=barriers[context.guidance?.barrier as keyof typeof barriers];
+  const clarified=allRoutes.find(r=>r.label===barrierFocus);
+  const selected=explicit??clarified??evidenceRoute??contextualRoute;
   const provisional=allRoutes.find(r=>r.label===categoryRoute[kind]);
   const route=selected??provisional;
   const needsClarification=!selected;
@@ -184,12 +190,25 @@ export function generatePlan(kind:Concern["kind"],issue:string,context:{focus?:s
     ["Me",1,"Clarify the precise barrier with the student and subject teacher. Record one dated example and what successful improvement would look like."],
     ["Me",3,"Agree a focused support step, its responsible role and a comparable measure before confirming the intervention."]
   ]:route!.steps;
-  const actions:Concern["actions"]=issue.trim()?steps.map(([role,offset,task])=>({role,task,due:day(offset),done:false})):[];
+  const actions:Concern["actions"]=issue.trim()?steps.map(([role,offset,task])=>({role,task,due:schoolDay(context.startDate||day(),offset,context.excludedDates),done:false})):[];
+  const setting=context.guidance?.setting;
+  if(setting&&actions.length)actions[0].task=actions[0].task+" Use the student's "+setting.toLowerCase()+" context.";
+  let review=actions.at(-1)?.due??schoolDay(context.startDate||day(),7,context.excludedDates);
+  if(context.targetDate&&actions.length){
+    review=schoolDay(context.targetDate,1,context.excludedDates);
+    actions[actions.length-1].due=review;
+    for(let i=0;i<actions.length-1;i++){
+      if(actions[i].due>context.targetDate)actions[i].due=schoolDay(context.startDate||day(),0,context.excludedDates);
+    }
+  }
+  const focus=needsClarification?"Clarify the learning need":route!.label;
   return {
-    actions,review:actions.at(-1)?.due??day(7),lead:actions[0]?.role??"Me",
+    hypothesis:needsClarification?"The barrier is still being established. Use the first conversation and dated example to test possible explanations.":"Working hypothesis to check with the student: "+(context.guidance?.barrier&&barrierFocus?context.guidance.barrier.toLowerCase():focus.toLowerCase())+" may be contributing to the difficulty.",
+    studentAction:studentTask(focus),
+    actions,review,lead:actions[0]?.role??"Me",
     outcome:needsClarification?"Agree the specific improvement and its baseline measure with the student and relevant teacher.":outcomes[route!.label]??extended.find(r=>r.label===route!.label)?.outcome,
     label:needsClarification?"Clarify the learning need":route!.label,
-    reason:explicit?"Using your chosen focus.":evidenceRoute?"Suggested from the baseline evidence.":contextualRoute?"Suggested from student voice or staff judgement.":"Add a specific example or choose an intervention focus to build a targeted plan.",
+    reason:explicit?"Using your chosen focus.":clarified?"Using the barrier selected in the guided questions.":evidenceRoute?"Suggested from the baseline evidence.":contextualRoute?"Suggested from student voice or staff judgement.":"Add a specific example or choose an intervention focus to build a targeted plan.",
     needsClarification
   };
 }

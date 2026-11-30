@@ -13,8 +13,8 @@ export const responsibilities:Record<Role,string>={
 export function involvement(record:Concern){
  const assigned=[...new Set([record.lead??"Me",...record.actions.map(a=>a.role)])];
  const evidence=[record.issue,record.staffView].filter(Boolean).join(" ");
- const crossSubject=/across subjects|multiple subjects|several subjects|all subjects|more than one subject/i.test(evidence);
- const reviewed=/already tried|despite.*support|support.*(?:failed|not helped)|no improvement after|previous intervention/i.test(evidence);
+ const crossSubject=record.guidance?.setting==="Several subjects"||/across subjects|multiple subjects|several subjects|all subjects|more than one subject/i.test(evidence);
+ const reviewed=record.guidance?.frequency==="Earlier support has been tried"||/already tried|despite.*support|support.*(?:failed|not helped)|no improvement after|previous intervention/i.test(evidence);
  const offers:{role:Role;reason:string;task:string}[]=[];
  if(crossSubject)offers.push({role:"Learning leader",reason:"The evidence describes a pattern across subjects.",task:"Bring the relevant subject updates together, agree a manageable combined plan with the student and confirm one review date."});
  if(reviewed){
