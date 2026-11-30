@@ -41,7 +41,22 @@ export default function Register({request=fetch,signOut,initialRecord,demo=false
  const active=rows.filter(c=>c.status!=="Closed"),queue=active.flatMap(c=>entries(c).map(e=>({...e,c}))).filter(e=>e.date<=day(7)).sort((a,b)=>a.date.localeCompare(b.date));
  const matches=(c:Concern)=>(c.code+" "+c.issue+" "+c.kind).toLowerCase().includes(query.toLowerCase());
  const shown=tab==="Review queue"?queue.filter(e=>matches(e.c)):rows.filter(c=>matches(c)&&(tab==="All interventions"||tab===c.status)).sort((a,b)=>a.review.localeCompare(b.review)).map(c=>({c,...entries(c)[0]}));
- function share(){if(!draft||!aud)return;const tasks=draft.actions.filter(a=>a.role===aud);M("Subject: Support plan for "+draft.code+"\n\nHello,\n\n"+(tasks.length?"The following actions are recorded for your role:\n"+tasks.map(a=>"- "+a.task+" (by "+pretty(a.due)+")").join("\n"):"I would like to discuss how you can support the agreed plan.")+"\n\nIntended outcome: "+(draft.outcome??"To be agreed")+"\nStudent action: "+(draft.studentAction??"To be agreed")+"\n\nThe next review is "+pretty(draft.review)+". Please share any relevant update ahead of that date.\n\nThank you.")}
+ function share(){
+   if(!draft||!aud)return;
+   const tasks=draft.actions.filter(a=>a.role===aud);
+   const proposal=tasks.length
+     ? "Would you be happy to help with the following steps? The dates are suggestions for us to agree.\n"+tasks.map(a=>"- "+a.task+" (suggested by "+pretty(a.due)+")").join("\n")
+     : "Could we discuss where your input would be most helpful and agree a manageable next step?";
+   M("Subject: Working together to support "+draft.code+
+     "\n\nHello,\n\nI'd value your input on a support plan for "+draft.code+
+     ". The aim is to help the student make progress towards the following outcome.\n\n"+
+     (draft.outcome??"An outcome to agree together.")+
+     "\n\n"+proposal+
+     "\n\nStudent's agreed step\n"+(draft.studentAction??"discuss what support would help and agree their next step.")+
+     "\n\nA review is proposed for "+pretty(draft.review)+
+     ". Please let me know what you think would work best, including any changes to the approach or timings. A brief update on what is helping ahead of the review would help us decide the next step together.\n\nThank you for your support.");
+ }
+
  return <><header><div className="brand"><BookOpen size={25}/> Sixth Form Progress</div><span><LockKeyhole size={15}/> {demo?"Example workspace":"Private workspace"} {signOut&&<button onClick={signOut}>Sign out</button>}</span></header><main>
  {error&&<aside role="alert">{error} {!draft&&<button onClick={load}>Retry</button>}</aside>}{notice&&<aside role="status">{notice}</aside>}
  {!draft?<><section className="lead"><div><p className="date">{new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})}</p><h1>Intervention register</h1><p>Mayfield Grammar School · Sixth Form NPQSL implementation pilot</p></div><button className="primary" disabled={!ready} onClick={()=>open(fresh())}><Plus size={18}/> New intervention</button>{!demo&&<a href="?example=study">View example flows</a>}</section>
