@@ -87,7 +87,7 @@ const punctuality: Route = {label:"Punctuality",match:/punctual|late (?:to|for)|
 const extended:(Route & {outcome:string})[] = [
   {
     label:"Organising notes and materials",
-    match:/disorgani[sz]|organi[sz].*(?:notes|folder|materials|equipment)|(?:lost|losing|lose|missing|forgot|forget).*\b(?:notes|folder|equipment|books|materials)|messy.*(?:notes|folder)/i,
+    match:/disorgani[sz]|organi[sz]ation(?:al)?|organi[sz].*(?:notes|folder|materials|equipment)|(?:lost|losing|lose|missing|forgot|forget).*\b(?:notes|folder|equipment|books|materials)|messy.*(?:notes|folder)/i,
     steps:[
       ["Form tutor", 1, "Ask the student to find the notes and resources for one current task. Identify what is missing or difficult to retrieve."],
       ["Form tutor", 3, "Agree a simple folder or digital filing system, file the current topic together and create a short preparation checklist."],
