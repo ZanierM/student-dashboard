@@ -46,7 +46,7 @@ const routes: Route[] = [
     ["Subject teacher",7,"Check the next submission against the agreement and record what helped."]]},
   {label:"Assessment and attainment",match:/assess|exam|test result|low (?:mark|score|grade)|underperform|attainment|below (?:target|expect)|failed|failing/i,steps:[
     ["Subject teacher",1,"Review a recent piece of assessed work and identify one recurring gap with the student."],
-    ["Curriculum leader",3,"Help select a targeted practice activity and a short check of the identified skill."],
+    ["Subject teacher",3,"Select a targeted practice activity and a short check of the identified skill with the student."],
     ["Subject teacher",7,"Use the short check to record which parts the student can now complete independently."]]},
   {label:"Learning and understanding",match:/struggl|understand|confus|fraction|equation|algebra|reading|writing|spell|literacy|numeracy|comprehens|misconception/i,steps:[
     ["Subject teacher",1,"Ask the student to work through an example and identify the first step they find difficult."],
